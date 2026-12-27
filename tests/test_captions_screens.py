@@ -10,7 +10,7 @@ from sqlalchemy import event
 from sanjuro import public_ids, schedule
 from sanjuro.db import engine, get_db, write_transaction
 from sanjuro.models import Series, Video
-from sanjuro.plugin_host import lifecycle
+from sanjuro.plugin_host import context, lifecycle
 from sanjuro_captions import config as cc, queue, worker
 from sanjuro_captions.models import CaptionSeriesChoice, CaptionVideoChoice
 from sanjuro.queues import registry, runner, store, walks
@@ -222,6 +222,15 @@ def test_state_says_when_this_server_runs_no_worker(ctx, monkeypatch):
         ctx.config["NIGHTLY"] = True
         assert runner.current_state(get_db(), bound) == "empty"
         ctx.config["NIGHTLY"] = False
+
+
+def test_the_size_of_the_models_counts_each_file_once(ctx, admin):
+    with ctx.app_context():
+        folder = context("captions").files / worker.MODELS
+    (folder / "snapshots").mkdir(parents=True)
+    (folder / "model").write_bytes(b"0" * 20_000_000)
+    (folder / "snapshots" / "model.bin").symlink_to(folder / "model")
+    assert "0.02 GB is there now" in admin.get("/plugins/captions/settings").data.decode()
 
 
 def test_it_waits_for_its_libraries_and_says_so(ctx, admin, without_libraries):

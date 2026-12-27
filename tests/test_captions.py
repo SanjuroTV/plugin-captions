@@ -8,20 +8,22 @@ from types import SimpleNamespace
 from datetime import datetime, time, timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
-from sanjuro import activity, schedule
+from sanjuro import activity, plugin_host, schedule
 from sanjuro.db import get_db, write_transaction
 from sanjuro.library import subtitles
-from sanjuro.models import QueueJob, Video, utcnow
+from sanjuro.models import QueueJob, Series, Video, utcnow
 from sanjuro.plugin_host import lifecycle
-from sanjuro_captions import config as cc, queue, signals, worker
+from sanjuro_captions import PLUGIN, QUEUE, config as cc, queue, signals, worker
+from sanjuro_captions.models import CaptionSeriesChoice, CaptionVideoChoice
 from sanjuro_captions.plan import plan_for
 from sanjuro.queues import Done, Stopped, registry, store, walks
 from sanjuro_captions.transcribe import cues_from, keep_before, lingering
 
 from tests.library_helpers import add_video
 from tests.queue_helpers import job_of, run_once
+from tests.test_backup import FILES, by_path, chips, make_backup, restore, source, target  # noqa: F401  (`source` and `target` are fixtures)
 
 KEY = "captions.videos"
 
@@ -69,6 +71,47 @@ def write_auto(app, video, language, spoken):
 
 def episodes(db, n=5, series="The Office"):
     return [add_video(db, f"s/{series}{i}.mp4", f"Episode {i}", kind="episode", series=series, season=1, episode=i) for i in range(1, n + 1)]
+
+
+def test_the_choices_travel_in_a_backup(source, target, tmp_path):
+    for app in (source, target):
+        with app.app_context():
+            lifecycle.install("captions")
+    with source.app_context(), write_transaction() as db:
+        wire = db.scalar(select(Series).where(Series.title == "The Wire"))
+        db.add(CaptionSeriesChoice(series_id=wire.id, captions="off"))
+        db.add(CaptionVideoChoice(video_id=by_path(db, FILES[1]).id, captions="en"))
+        db.add(CaptionVideoChoice(video_id=by_path(db, FILES[0]).id, captions="off"))
+    with target.app_context(), write_transaction() as db:
+        db.add(CaptionVideoChoice(video_id=by_path(db, FILES[1]).id, captions="ja"))  # replaced by the backup's
+    done = restore(target, make_backup(source, tmp_path))
+    assert chips(done["plugin:captions"]) == {"record choices": 2, "series choices": 1}
+    with target.app_context():
+        db = get_db()
+        wire = db.scalar(select(Series).where(Series.title == "The Wire"))
+        assert db.get(CaptionSeriesChoice, wire.id).captions == "off"
+        assert db.get(CaptionVideoChoice, by_path(db, FILES[1]).id).captions == "en"
+        assert db.get(CaptionVideoChoice, by_path(db, FILES[0]).id).captions == "off"  # a video waiting for its file has its choice too
+
+
+def test_a_copy_starts_with_the_others_choice(ctx):
+    with write_transaction() as db:
+        first, copy = add_video(db, "a.mp4", "A"), add_video(db, "b.mp4", "B")
+        db.add(CaptionVideoChoice(video_id=first.id, captions="off"))
+        db.flush()
+        plugin_host.emit(db, "videos.copied", video_id=copy.id, source_id=first.id)
+        assert db.get(CaptionVideoChoice, copy.id).captions == "off"
+
+
+def test_what_it_uses_has_its_license_s_text():
+    """Whether or not its packages are here: those that bring no copy have theirs from the plugin."""
+    texts = {item.name: item.text for item in PLUGIN.components if not item.package or item.text}
+    assert len(texts) == 5 and all(texts.values())
+    assert "Silero Team" in texts["Silero VAD"] and "Version 3, 29 June 2007" in texts["FFmpeg, inside PyAV"]
+
+
+def test_a_failed_video_is_tried_again():
+    assert (QUEUE.attempts, QUEUE.backoff_s, QUEUE.retry_failed_days) == (3, (3600, 86400), 14)
 
 
 # Settings

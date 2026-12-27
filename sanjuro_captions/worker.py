@@ -52,14 +52,14 @@ def _waiting(job, should_stop):
     child downloads one when it's first needed, before it can print anything."""
 
     def ask():
-        still_working(("models", _size(job.models_dir)))
+        still_working(("models", size_of(job.models_dir)))
         return should_stop()
 
     return ask
 
 
-def _size(folder):
-    """The bytes in a folder: a handful of files."""
+def size_of(folder):
+    """The bytes in a folder: a handful of files, and links to them, which aren't followed."""
     total = 0
     for path in folder.rglob("*"):
         try:

@@ -74,14 +74,7 @@ LANGUAGES, LANGUAGE_CODES = captions_config.LANGUAGE_CHOICES, captions_config.LA
 
 def models_size():
     """Bytes downloaded into the speech models' folder."""
-    total = 0
-    for path in (ctx().files / worker.MODELS).rglob("*"):
-        try:
-            if path.is_file():
-                total += path.stat().st_size
-        except OSError:
-            pass
-    return total
+    return worker.size_of(ctx().files / worker.MODELS)
 
 
 def _read_form(form, config):

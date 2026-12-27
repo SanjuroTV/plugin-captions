@@ -10,7 +10,7 @@ into English. A series or a video can have its own setting. Your files are only 
 ## Installing it
 
 In Sanjuro, an admin installs it from **Library → Plugins → Browse**. The server then downloads the libraries that turn speech
-into text (about 120 MB, 270 MB unpacked), and with the first video, the speech models (about 0.6 GB).
+into text (about 120 MB, 280 MB unpacked), and with the first video, the speech models (about 0.6 GB).
 
 ## What's here
 
