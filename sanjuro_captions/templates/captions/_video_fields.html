@@ -1,0 +1,3 @@
+{#- Captions' fields in a video's edit form (the core's `video_form` slot), saved with the rest of the form. -#}
+{% from "captions/_fields.html" import caption_fields %}
+{{ caption_fields(cap, cap_form, video=video) }}

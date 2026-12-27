@@ -1,0 +1,13 @@
+{#- Captions' panel on a series' edit page (the core's `series_edit` slot), with its own form. Tablet and up, as
+    the page. -#}
+{% from "_macros.html" import csrf %}
+{% from "captions/_fields.html" import caption_fields %}
+<section class="se-panel" aria-labelledby="se-captions">
+  <header><div><h2 id="se-captions">Captions</h2><p>The spoken language, and the captions to make on this server.</p></div></header>
+  <form method="post" action="{{ url_for('captions.series_save', series_id=series.id) }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ here }}">
+    {{ caption_fields(cap, none, collapsible=false) }}
+    <div class="se-row-end"><button type="submit" class="md-btn primary">Save captions</button></div>
+  </form>
+</section>

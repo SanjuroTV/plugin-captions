@@ -1,0 +1,21 @@
+/* Its settings: the languages captioned, a row each (templates/captions/settings.html). */
+.captions-langs { display: grid; }
+.captions-lang { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 44px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--adm-line); }
+.captions-lang-head { padding: 0 0 8px; border-top: 0; color: var(--adm-muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.captions-lang-name { font-weight: 600; }
+.captions-lang-none { margin: 0; padding: 10px 0; border-top: 1px solid var(--adm-line); }
+.library .captions-lang select.md-select, .library .captions-add select.md-select { min-height: 44px; max-width: 100%; }
+.captions-add { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0 0; border-top: 1px solid var(--adm-line); }
+.library .captions-add .md-btn { min-height: 44px; }
+@media (max-width: 640px) {
+  .captions-lang { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "name remove" "to remove"; gap: 4px 12px; }
+  .captions-lang > :nth-child(1) { grid-area: name; }
+  .captions-lang > :nth-child(2) { grid-area: to; }
+  .captions-lang > :nth-child(3) { grid-area: remove; }
+  .captions-lang-head { display: none; }
+}
+
+/* The tracks a video has, in its details and its series' (templates/captions/_fields.html). */
+.captions-tracks { margin: 4px 0 0; padding: 0; list-style: none; }
+.captions-tracks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.captions-auto { padding: 1px 8px; border-radius: 999px; background: var(--e-soft, var(--soft)); color: var(--e-muted, var(--muted)); font-size: 0.78rem; font-weight: 600; }

@@ -1,0 +1,65 @@
+{#
+  The Captions section of a video's metadata and of the series editor: the spoken language and what captions to
+  make, and for a video its tracks (real and auto-generated marked) and where it is in the queue.
+  `cap` is captions.edits.section(); `form` the posted form after an error, if any.
+#}
+{% macro caption_fields(cap, form, video=none, collapsible=true) %}
+  {% set spoken = form.get('cap_spoken', cap.spoken) if form else cap.spoken %}
+  {% set make = form.get('cap_make', cap.make) if form else cap.make %}
+  {% set names = dict(cap.languages) %}
+  {% if collapsible %}<details class="fld md-collapse cap-fields"{% if spoken or make %} open{% endif %}>
+    <summary><span><b>Captions</b> <span class="md-muted">·
+      {%- if make in ('off', 'burned') %} not made{% if make == 'burned' %}: burned into the picture{% endif %}
+      {%- elif make %} made in {{ names.get(make, make) }}
+      {%- elif spoken == 'none' %} no speech
+      {%- elif spoken %} spoken in {{ names.get(spoken, spoken) }}
+      {%- else %} as the library says{% endif %}
+      {%- if not cap.enabled %} · captions are off on this server{% endif %}</span></span></summary>
+  {% else %}<div class="fld cap-fields">
+    {% if not cap.enabled %}<p class="hint">Captions are off on this server; these apply once an admin turns them on.</p>{% endif %}
+  {% endif %}
+    <div class="fld-row">
+      <div class="fld">
+        <div class="fld-head"><label for="cap-spoken">Spoken language</label></div>
+        <select id="cap-spoken" class="inp" name="cap_spoken">
+          <option value=""{% if not spoken %} selected{% endif %}>{{ cap.spoken_default }}</option>
+          {% for code, name in cap.languages %}<option value="{{ code }}"{% if spoken == code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          <option value="none"{% if spoken == 'none' %} selected{% endif %}>No speech</option>
+        </select>
+      </div>
+      <div class="fld">
+        <div class="fld-head"><label for="cap-make">Generate captions</label></div>
+        <select id="cap-make" class="inp" name="cap_make">
+          <option value=""{% if not make %} selected{% endif %}>{{ cap.make_default }}</option>
+          {% for code, name in cap.languages %}<option value="{{ code }}"{% if make == code %} selected{% endif %}>In {{ name }}{{ ' (translated from other languages)' if code == 'en' }}</option>{% endfor %}
+          <option value="burned"{% if make == 'burned' %} selected{% endif %}>Don’t: they’re burned into the picture</option>
+          <option value="off"{% if make == 'off' %} selected{% endif %}>Don’t: not needed</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint">What the library says: {{ cap.library_rule }}.{% if g.principal.is_superuser %} <a href="{{ url_for('captions.settings') }}">Change</a>{% endif %}</p>
+    {% if video is not none %}
+      {% if cap.tracks %}
+        <ul class="captions-tracks">
+          {% for track in cap.tracks %}
+            <li>
+              <span>{{ track.label }}{% if track.auto %} <span class="captions-auto">Auto-generated</span>{% endif %}</span>
+              <span class="md-muted">{% if track.auto %}{% if track.info.made_at %}Made {{ track.info.made_at | local('date') }} · {% endif %}replaced when a real {{ track.label }} track arrives{% else %}Real{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="hint">No captions yet.</p>
+      {% endif %}
+      {% if cap.job %}
+        <p class="hint">
+          {%- if cap.job.state == 'queued' %}In the <a href="{{ url_for('captions.queue') }}">caption queue</a>: {{ cap.job.reason | lower }}.
+          {%- elif cap.job.state == 'running' %}Being captioned now (<a href="{{ url_for('captions.queue') }}">queue</a>).
+          {%- endif %}</p>
+      {% endif %}
+      <p class="hint">Changing either setting puts the video back in the queue and removes captions made for the old setting. Its series can set these for all its episodes.</p>
+    {% else %}
+      <p class="hint">For every episode that doesn’t say otherwise. Changing either puts the episodes it changes back in the caption queue and removes captions made for the old setting.</p>
+    {% endif %}
+  {% if collapsible %}</details>{% else %}</div>{% endif %}
+{% endmacro %}
