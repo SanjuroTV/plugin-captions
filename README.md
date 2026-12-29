@@ -45,7 +45,7 @@ There, `flask plugins libraries captions` downloads its libraries, and `flask pl
 Change `requirements.in`, then make `requirements.txt` again with the Python of Sanjuro's image:
 
 ```
-docker run --rm -v "$PWD":/w -w /w python:3.12-slim sh -c 'pip install -q pip-tools &&
+docker run --rm -v "$PWD":/w -w /w python:3.13-slim sh -c 'pip install -q pip-tools &&
   pip-compile -q -U --generate-hashes --strip-extras --no-emit-index-url --allow-unsafe requirements.in'
 ```
 
